@@ -4,28 +4,36 @@ import math
 from pathlib import Path
 
 
-def read_timings(path, sizes):
+def read_timings(paths, sizes):
     timings = {}
-    with path.open(newline="") as source:
-        for row in csv.DictReader(source):
-            key = (int(row["n"]), int(row["threads_per_block"]))
-            time = float(row["time_ms"])
-            if key in timings or not math.isfinite(time) or time <= 0:
-                raise ValueError(f"Duplicate or invalid timing for n={key[0]}, threads={key[1]}")
-            timings[key] = time
+    for path in paths:
+        with path.open(newline="") as source:
+            for row in csv.DictReader(source):
+                size = int(row["n"])
+                block = int(row["threads_per_block"])
+                time = float(row["time_ms"])
+                if (size, block) in timings or not math.isfinite(time) or time <= 0:
+                    raise ValueError(f"{path}: Duplicate or invalid timing for n={size}, threads={block}")
+                timings[size, block] = time
 
     threads = sorted({threads for _, threads in timings}, reverse=True)
     if len(threads) != 2 or threads[0] != 1024:
         raise ValueError("Expected two block sizes, including 1024 threads per block")
-    if set(timings) != {(size, block) for size in sizes for block in threads}:
-        raise ValueError("Expected a complete size sweep for both block sizes")
+    expected = {(size, block) for size in sizes for block in threads}
+    missing = expected - timings.keys()
+    if missing:
+        details = ", ".join(f"n={size} with {block} threads per block"
+                            for size, block in sorted(missing))
+        raise ValueError(f"Missing {len(missing)} of {len(expected)} timing rows ({details})")
+    if timings.keys() - expected:
+        raise ValueError("Found measurements outside the required size sweep")
     return timings, threads
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Plot an HW06 Slurm timing CSV.")
+    parser = argparse.ArgumentParser(description="Plot HW06 Slurm timings.")
     parser.add_argument("task", choices=("task1", "task2"))
-    parser.add_argument("csv", type=Path)
+    parser.add_argument("csv", type=Path, nargs="+", help="CSV files covering one full sweep")
     args = parser.parse_args()
 
     if args.task == "task1":
@@ -43,7 +51,7 @@ def main():
     try:
         timings, threads = read_timings(args.csv, sizes)
     except (OSError, KeyError, TypeError, ValueError) as error:
-        parser.error(f"{args.csv}: {error}")
+        parser.error(str(error))
 
     try:
         import matplotlib
