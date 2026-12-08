@@ -1,0 +1,60 @@
+ECE 759 - HW07 written responses
+
+1(c)
+Among the tested block_dim values 8, 16, and 32, block_dim = 32 gave the
+shortest runtime at n = 2^14 = 16384 for every data type. This represents
+32x32 threads, or 1024 threads per block. The measured runtimes were:
+
+                     int (ms)       float (ms)       double (ms)
+block_dim = 8       17913.916016     17598.855469      28372.076172
+block_dim = 16       9025.127930      8449.011719      22621.357422
+block_dim = 32       7929.467773      7559.689453      21623.896484
+
+1(d)
+Yes. At n = 16384 and block_dim = 32, float was fastest at 7559.689453 ms,
+followed by int at 7929.467773 ms and double at 21623.896484 ms. Thus,
+double took approximately 2.86 times as long as float. Double values occupy
+8 bytes, compared with 4 bytes for int and float, so they double the matrix
+storage, shared-memory footprint, and bytes transferred for the same tile
+shape. Arithmetic throughput also differs by type and GPU architecture.
+These factors can explain the slower double implementation; the timings
+alone do not isolate each factor's contribution. For small matrices, startup
+and synchronization overhead can also affect the comparison.
+
+1(e)
+The best recorded HW06 naive matrix-multiplication time at n = 16384 was
+22010.804688 ms using 1024 threads per block. The best HW07 float time was
+7559.689453 ms using block_dim = 32. Comparing float with float, the tiled
+implementation was approximately 2.91 times faster across these recorded
+runs, reducing runtime by about 65.7 percent.
+
+The naive kernel repeatedly obtains operands from global memory. The tiled
+kernel cooperatively loads tiles of A and B into shared memory and reuses
+their elements for multiple output calculations. This reduces redundant
+global-memory loads and increases data reuse. The shared-memory accesses
+and barriers add overhead, but the measured improvement indicates that
+their cost is outweighed by the benefit at this matrix size. A controlled
+comparison should use comparable GPU hardware and timing conditions.
+
+1(f) - CPU MEASUREMENT STILL REQUIRED BEFORE SUBMISSION
+The available HW02 task1.pdf is a scan plot, not an mmul1 timing. The saved
+HW02 matrix driver uses n = 1024, so it does not establish a runtime for
+n = 16384. No n = 16384 CPU timing or ten-minute timeout was found.
+
+Run sbatch cpu_mmul1.sbatch on Euler from HW07. It times the original HW02
+mmul1 at n = 16384, stopping after ten minutes of matrix multiplication
+(allocation and initialization are excluded). Replace this pending section
+with that measured time, or state >10 minutes if the output confirms it.
+
+The comparable HW07 double-precision GPU time is 21623.896484 ms (21.624 s).
+The GPU is expected to outperform serial mmul1 because many output elements
+can be calculated in parallel, while shared-memory tiling reuses operands
+within each block. The serial i-j-k implementation computes one output at
+a time and reads B down columns, producing strided accesses in row-major
+storage. Calculate the observed speedup using the actual CPU result.
+
+Measurement sources:
+  HW07/task1-146596.csv
+  HW06/task1-132459.csv
+Background reference:
+  https://docs.nvidia.com/cuda/cuda-c-best-practices-guide/index.html#shared-memory-in-matrix-multiplication-c-ab
