@@ -36,25 +36,27 @@ and barriers add overhead, but the measured improvement indicates that
 their cost is outweighed by the benefit at this matrix size. A controlled
 comparison should use comparable GPU hardware and timing conditions.
 
-1(f) - CPU MEASUREMENT STILL REQUIRED BEFORE SUBMISSION
-The available HW02 task1.pdf is a scan plot, not an mmul1 timing. The saved
-HW02 matrix driver uses n = 1024, so it does not establish a runtime for
-n = 16384. No n = 16384 CPU timing or ten-minute timeout was found.
+1(f)
+At n = 2^14 = 16384, my original HW02 serial mmul1 implementation did not
+finish within ten minutes. Job 146619 stopped it after 600 seconds of matrix
+multiplication, excluding allocation and initialization. Therefore, its
+completion time exceeds 600000 ms; an exact completion time was not measured.
 
-Run sbatch cpu_mmul1.sbatch on Euler from HW07. It times the original HW02
-mmul1 at n = 16384, stopping after ten minutes of matrix multiplication
-(allocation and initialization are excluded). Replace this pending section
-with that measured time, or state >10 minutes if the output confirms it.
+The HW07 double-precision GPU implementation completed in 21623.896484 ms
+(approximately 21.624 seconds) with block_dim = 32. Comparing double with
+double, this gives a speedup greater than 600000 / 21623.896484, or more than
+27.7 times. This is a lower bound because the CPU computation was stopped
+before completion.
 
-The comparable HW07 double-precision GPU time is 21623.896484 ms (21.624 s).
-The GPU is expected to outperform serial mmul1 because many output elements
-can be calculated in parallel, while shared-memory tiling reuses operands
-within each block. The serial i-j-k implementation computes one output at
-a time and reads B down columns, producing strided accesses in row-major
-storage. Calculate the observed speedup using the actual CPU result.
+The GPU calculates many output elements in parallel and reuses operands
+through shared-memory tiling. The serial i-j-k implementation calculates
+one output at a time and reads B down columns, producing strided accesses
+in row-major storage. The GPU's parallelism and the tiled implementation's
+data reuse explain why it completes this large computation much sooner.
 
 Measurement sources:
   HW07/task1-146596.csv
   HW06/task1-132459.csv
+  HW07/cpu-mmul1-146619.out
 Background reference:
   https://docs.nvidia.com/cuda/cuda-c-best-practices-guide/index.html#shared-memory-in-matrix-multiplication-c-ab
