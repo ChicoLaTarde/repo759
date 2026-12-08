@@ -1,0 +1,2 @@
+Starting HW02 mmul1 at n=16384; setup is excluded from timing.
+mmul1 computation exceeded 600 seconds (>10 minutes).
